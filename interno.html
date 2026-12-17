@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="30">
+    <title>Torneo Interno - Liga Praelium Australis 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #262626;
+            color: #ffffff;
+            font-family: 'Cardo', serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .header-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            text-decoration: none;
+            color: white;
+        }
+        .logo-club { height: 90px; width: auto; }
+        .header-text h1 { margin: 0; font-size: 1.8rem; font-weight: 400; }
+        .header-text h2 { margin: 0; font-size: 1.4rem; font-weight: 400; color: #E86509; }
+        .boton-volver {
+            background-color: #E86509;
+            color: #000;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 10px 20px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            transition: 0.2s;
+        }
+        .boton-volver:hover { background-color: #ff7e23; }
+        .actualizado {
+            font-size: 0.9rem;
+            color: #bbbbbb;
+            margin-bottom: 25px;
+        }
+        .titulo-etapa {
+            width: 95%;
+            max-width: 950px;
+            color: #E86509;
+            font-size: 1.7rem;
+            margin: 30px 0 10px 0;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .contenedor-bloque {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .titulo-seccion {
+            width: 95%;
+            max-width: 900px;
+            color: #ffffff;
+            font-size: 1.4rem;
+            margin: 20px 0 10px 0;
+            text-align: left;
+            border-bottom: 2px solid #E86509;
+            padding-bottom: 4px;
+        }
+        .tabla-responsive {
+            width: 95%;
+            max-width: 900px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            border: 1px solid #444;
+            margin-bottom: 22px;
+        }
+        .tabla-liga {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 560px;
+            background-color: #1e1e1e;
+        }
+        .tabla-liga th {
+            background-color: #E86509;
+            color: #000000;
+            font-weight: 700;
+            padding: 11px;
+            text-align: center;
+            font-size: 1rem;
+        }
+        .tabla-liga td {
+            padding: 9px 12px;
+            text-align: center;
+            border-bottom: 1px solid #333;
+        }
+        .tabla-liga tr:nth-child(even) { background-color: #262626; }
+        .tabla-liga tr.clasificado td {
+            background-color: #1e3a24;
+            color: #73e68c;
+            font-weight: bold;
+        }
+        .col-nombre { text-align: left !important; }
+        .col-corta { width: 70px; }
+        .col-estado { width: 120px; }
+        .casilla-resultado { font-weight: bold; color: #E86509; background-color: #151515; }
+        .buscador-container {
+            width: 95%;
+            max-width: 900px;
+            margin: 10px 0 15px 0;
+            display: flex;
+            justify-content: center;
+        }
+        #buscador {
+            width: 100%;
+            max-width: 400px;
+            padding: 10px 18px;
+            font-size: 1rem;
+            border-radius: 8px;
+            border: 1px solid #E86509;
+            background-color: #1e1e1e;
+            color: white;
+            font-family: 'Cardo', serif;
+        }
+        #buscador:focus { outline: none; box-shadow: 0 0 8px rgba(232, 101, 9, 0.7); }
+        .bracket-scroll {
+            width: 95%;
+            max-width: 1100px;
+            overflow-x: auto;
+            padding: 10px 0 20px 0;
+        }
+        .bracket-container {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: stretch;
+            gap: 28px;
+            min-width: fit-content;
+            margin: 0 auto;
+        }
+        .ronda {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+        }
+        .header-ronda {
+            color: #E86509;
+            font-size: 1.05rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 14px;
+            letter-spacing: 0.5px;
+        }
+        .duelo-card {
+            display: flex;
+            flex-direction: column;
+            margin: 10px 0;
+            border: 1px solid #444;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+        }
+        .esgrimista {
+            background-color: #1e1e1e;
+            color: #ffffff;
+            padding: 9px 12px;
+            width: 230px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+            font-size: 0.96rem;
+        }
+        .esgrimista:last-child { border-bottom: none; }
+        .esgrimista.ganador {
+            background-color: #1e3a24;
+            color: #73e68c;
+            font-weight: bold;
+        }
+        .nombre-br {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 10px;
+        }
+        .score {
+            color: #E86509;
+            font-weight: bold;
+            min-width: 22px;
+            text-align: right;
+        }
+        .bronce-box {
+            margin: 15px 0 30px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .mensaje-vacio { color: #bbbbbb; font-size: 1.05rem; }
+        .glosario {
+            width: 95%;
+            max-width: 900px;
+            margin: 25px 0 40px 0;
+            color: #ffffff;
+            font-size: 0.92rem;
+            line-height: 1.6;
+            text-align: left;
+        }
+        .glosario h3 { margin: 0 0 8px 0; font-size: 1.1rem; }
+        .glosario p { margin: 4px 0; }
+        .destacado-naranjo { color: #E86509; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="header-container">
+        <img src="assets/images/logo_PA.png" alt="Logo PA" class="logo-club">
+        <div class="header-text">
+            <h1>Torneo Interno</h1>
+            <h2>Espada Larga 2026</h2>
+        </div>
+    </a>
+    <a href="index.html" class="boton-volver">← Volver al Inicio</a>
+    <div class="actualizado">Última actualización: 17/12/2026 14:19</div>
+
+    <h2 class="titulo-etapa">Fase de Grupos - Posiciones</h2>
+    
+                <div class="contenedor-bloque">
+                    <h3 class="titulo-seccion">Grupo 1</h3>
+                    <div class="tabla-responsive">
+                        <table class="tabla-liga">
+                            <thead>
+                                <tr>
+                                    <th class="col-corta">Pos</th>
+                                    <th>Esgrimista</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th class="col-corta">Dif</th>
+                                    <th class="col-corta">Dobles</th>
+                                    <th class="col-estado">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="clasificado"><td>1</td><td class="col-nombre">Nombre 1 Apellido 1</td><td>6</td><td>+3</td><td>5</td><td>Clasificado</td></tr>
+<tr class="clasificado"><td>2</td><td class="col-nombre">Nombre 3 Apellido 3</td><td>6</td><td>+2</td><td>6</td><td>Clasificado</td></tr>
+<tr class="clasificado"><td>3</td><td class="col-nombre">Nombre 9 Apellido 9</td><td>3</td><td>+1</td><td>10</td><td>Clasificado</td></tr>
+<tr><td>4</td><td class="col-nombre">Nombre 8 Apellido 8</td><td>3</td><td>-6</td><td>11</td><td></td></tr>
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="contenedor-bloque">
+                    <h3 class="titulo-seccion">Grupo 2</h3>
+                    <div class="tabla-responsive">
+                        <table class="tabla-liga">
+                            <thead>
+                                <tr>
+                                    <th class="col-corta">Pos</th>
+                                    <th>Esgrimista</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th class="col-corta">Dif</th>
+                                    <th class="col-corta">Dobles</th>
+                                    <th class="col-estado">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="clasificado"><td>1</td><td class="col-nombre">Nombre 4 Apellido 4</td><td>0</td><td>+0</td><td>0</td><td>Clasificado</td></tr>
+<tr class="clasificado"><td>2</td><td class="col-nombre">Nombre 10 Apellido 10</td><td>0</td><td>+0</td><td>0</td><td>Clasificado</td></tr>
+<tr class="clasificado"><td>3</td><td class="col-nombre">Nombre 2 Apellido 2</td><td>0</td><td>+0</td><td>0</td><td>Clasificado</td></tr>
+<tr><td>4</td><td class="col-nombre">Nombre 12 Apellido 12</td><td>0</td><td>+0</td><td>0</td><td></td></tr>
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="contenedor-bloque">
+                    <h3 class="titulo-seccion">Grupo 3</h3>
+                    <div class="tabla-responsive">
+                        <table class="tabla-liga">
+                            <thead>
+                                <tr>
+                                    <th class="col-corta">Pos</th>
+                                    <th>Esgrimista</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th class="col-corta">Dif</th>
+                                    <th class="col-corta">Dobles</th>
+                                    <th class="col-estado">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="clasificado"><td>1</td><td class="col-nombre">Nombre 5 Apellido 5</td><td>0</td><td>+0</td><td>0</td><td>Clasificado</td></tr>
+<tr class="clasificado"><td>2</td><td class="col-nombre">Nombre 7 Apellido 7</td><td>0</td><td>+0</td><td>0</td><td>Clasificado</td></tr>
+<tr><td>3</td><td class="col-nombre">Nombre 11 Apellido 11</td><td>0</td><td>+0</td><td>0</td><td></td></tr>
+<tr><td>4</td><td class="col-nombre">Nombre 6 Apellido 6</td><td>0</td><td>+0</td><td>0</td><td></td></tr>
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+    
+            <h2 class="titulo-etapa">Fase Eliminatoria</h2>
+            <div class="contenedor-bloque">
+                <h3 class="titulo-seccion">Tabla de Clasificados</h3>
+                <div class="tabla-responsive">
+                    <table class="tabla-liga">
+                        <thead>
+                            <tr>
+                                <th class="col-corta">Pos</th>
+                                <th>Esgrimista</th>
+                                <th>Origen</th>
+                                <th class="col-corta">Pts</th>
+                                <th class="col-corta">Dif</th>
+                                <th class="col-corta">Dobles</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="clasificado"><td>#1</td><td class="col-nombre">Nombre 1 Apellido 1</td><td>1° Grupo 1</td><td>6</td><td>+3</td><td>5</td></tr>
+<tr class="clasificado"><td>#2</td><td class="col-nombre">Nombre 3 Apellido 3</td><td>2° Grupo 1</td><td>6</td><td>+2</td><td>6</td></tr>
+<tr class="clasificado"><td>#3</td><td class="col-nombre">Nombre 9 Apellido 9</td><td>3° Grupo 1</td><td>3</td><td>+1</td><td>10</td></tr>
+<tr class="clasificado"><td>#4</td><td class="col-nombre">Nombre 4 Apellido 4</td><td>1° Grupo 2</td><td>0</td><td>+0</td><td>0</td></tr>
+<tr class="clasificado"><td>#5</td><td class="col-nombre">Nombre 10 Apellido 10</td><td>2° Grupo 2</td><td>0</td><td>+0</td><td>0</td></tr>
+<tr class="clasificado"><td>#6</td><td class="col-nombre">Nombre 5 Apellido 5</td><td>1° Grupo 3</td><td>0</td><td>+0</td><td>0</td></tr>
+<tr class="clasificado"><td>#7</td><td class="col-nombre">Nombre 7 Apellido 7</td><td>2° Grupo 3</td><td>0</td><td>+0</td><td>0</td></tr>
+<tr class="clasificado"><td>#8</td><td class="col-nombre">Nombre 2 Apellido 2</td><td>3° Grupo 2</td><td>0</td><td>+0</td><td>0</td></tr>
+
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="bracket-scroll">
+                <div class="bracket-container">
+                    
+                <div class="ronda">
+                    <div class="header-ronda">CUARTOS DE FINAL</div>
+                    
+                    <div class="duelo-card">
+                        <div class="esgrimista"><span class="nombre-br">Nombre 1 Apellido 1</span></div>
+                        <div class="esgrimista"><span class="nombre-br">Nombre 2 Apellido 2</span></div>
+                    </div>
+                    <div class="duelo-card">
+                        <div class="esgrimista"><span class="nombre-br">Nombre 4 Apellido 4</span></div>
+                        <div class="esgrimista"><span class="nombre-br">Nombre 10 Apellido 10</span></div>
+                    </div>
+                    <div class="duelo-card">
+                        <div class="esgrimista"><span class="nombre-br">Nombre 3 Apellido 3</span></div>
+                        <div class="esgrimista"><span class="nombre-br">Nombre 7 Apellido 7</span></div>
+                    </div>
+                    <div class="duelo-card">
+                        <div class="esgrimista"><span class="nombre-br">Nombre 9 Apellido 9</span></div>
+                        <div class="esgrimista"><span class="nombre-br">Nombre 5 Apellido 5</span></div>
+                    </div>
+                </div>
+                <div class="ronda">
+                    <div class="header-ronda">SEMIFINALES</div>
+                    
+                    <div class="duelo-card">
+                        <div class="esgrimista"><span class="nombre-br">Ganador Llave 1</span></div>
+                        <div class="esgrimista"><span class="nombre-br">Ganador Llave 2</span></div>
+                    </div>
+                    <div class="duelo-card">
+                        <div class="esgrimista"><span class="nombre-br">Ganador Llave 3</span></div>
+                        <div class="esgrimista"><span class="nombre-br">Ganador Llave 4</span></div>
+                    </div>
+                </div>
+                <div class="ronda">
+                    <div class="header-ronda">FINAL</div>
+                    
+                    <div class="duelo-card">
+                        <div class="esgrimista"><span class="nombre-br">Ganador Llave 1</span></div>
+                        <div class="esgrimista"><span class="nombre-br">Ganador Llave 2</span></div>
+                    </div>
+                </div>
+                </div>
+            </div>
+            
+                <div class="bronce-box">
+                    <div class="header-ronda">TERCER LUGAR</div>
+                    <div class="duelo-card">
+                        <div class="esgrimista"><span class="nombre-br">Perdedor Semifinal 1</span></div>
+                        <div class="esgrimista"><span class="nombre-br">Perdedor Semifinal 2</span></div>
+                    </div>
+                </div>
+
+    <h2 class='titulo-etapa'>Resultados por Grupo</h2><div class='buscador-container'><input type='text' id='buscador' onkeyup='filtrarDuelos()' placeholder='Buscar esgrimista...'></div>
+    
+                <div class="contenedor-bloque contenedor-grupo-duelos">
+                    <h3 class="titulo-seccion">Duelos - Grupo 1</h3>
+                    <div class="tabla-responsive">
+                        <table class="tabla-liga">
+                            <thead>
+                                <tr>
+                                    <th>Esgrimista 1</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th class="col-corta">Dobles</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th>Esgrimista 2</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="fila-duelo"><td>Nombre 8 Apellido 8</td><td class="casilla-resultado">1</td><td class="casilla-resultado">8</td><td class="casilla-resultado">8</td><td>Nombre 9 Apellido 9</td></tr>
+<tr class="fila-duelo"><td>Nombre 1 Apellido 1</td><td class="casilla-resultado">1</td><td class="casilla-resultado">3</td><td class="casilla-resultado">5</td><td>Nombre 3 Apellido 3</td></tr>
+<tr class="fila-duelo"><td>Nombre 8 Apellido 8</td><td class="casilla-resultado">7</td><td class="casilla-resultado">2</td><td class="casilla-resultado">1</td><td>Nombre 3 Apellido 3</td></tr>
+<tr class="fila-duelo"><td>Nombre 1 Apellido 1</td><td class="casilla-resultado">4</td><td class="casilla-resultado">1</td><td class="casilla-resultado">2</td><td>Nombre 9 Apellido 9</td></tr>
+<tr class="fila-duelo"><td>Nombre 3 Apellido 3</td><td class="casilla-resultado">4</td><td class="casilla-resultado">1</td><td class="casilla-resultado">0</td><td>Nombre 9 Apellido 9</td></tr>
+<tr class="fila-duelo"><td>Nombre 8 Apellido 8</td><td class="casilla-resultado">1</td><td class="casilla-resultado">1</td><td class="casilla-resultado">6</td><td>Nombre 1 Apellido 1</td></tr>
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="contenedor-bloque contenedor-grupo-duelos">
+                    <h3 class="titulo-seccion">Duelos - Grupo 2</h3>
+                    <div class="tabla-responsive">
+                        <table class="tabla-liga">
+                            <thead>
+                                <tr>
+                                    <th>Esgrimista 1</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th class="col-corta">Dobles</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th>Esgrimista 2</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="fila-duelo"><td>Nombre 4 Apellido 4</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 12 Apellido 12</td></tr>
+<tr class="fila-duelo"><td>Nombre 10 Apellido 10</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 2 Apellido 2</td></tr>
+<tr class="fila-duelo"><td>Nombre 4 Apellido 4</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 2 Apellido 2</td></tr>
+<tr class="fila-duelo"><td>Nombre 10 Apellido 10</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 12 Apellido 12</td></tr>
+<tr class="fila-duelo"><td>Nombre 2 Apellido 2</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 12 Apellido 12</td></tr>
+<tr class="fila-duelo"><td>Nombre 4 Apellido 4</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 10 Apellido 10</td></tr>
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="contenedor-bloque contenedor-grupo-duelos">
+                    <h3 class="titulo-seccion">Duelos - Grupo 3</h3>
+                    <div class="tabla-responsive">
+                        <table class="tabla-liga">
+                            <thead>
+                                <tr>
+                                    <th>Esgrimista 1</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th class="col-corta">Dobles</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th>Esgrimista 2</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="fila-duelo"><td>Nombre 5 Apellido 5</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 6 Apellido 6</td></tr>
+<tr class="fila-duelo"><td>Nombre 7 Apellido 7</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 11 Apellido 11</td></tr>
+<tr class="fila-duelo"><td>Nombre 5 Apellido 5</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 11 Apellido 11</td></tr>
+<tr class="fila-duelo"><td>Nombre 7 Apellido 7</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 6 Apellido 6</td></tr>
+<tr class="fila-duelo"><td>Nombre 11 Apellido 11</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 6 Apellido 6</td></tr>
+<tr class="fila-duelo"><td>Nombre 5 Apellido 5</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td class="casilla-resultado">-</td><td>Nombre 7 Apellido 7</td></tr>
+
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+    <div class="glosario">
+        <h3>Glosario</h3>
+        <p><strong>Pts:</strong> Puntaje acumulado en fase de grupos (Victoria: 3, Empate: 1, Derrota: 0; se descuenta 1 punto cada 3 dobles) <span class="destacado-naranjo">[más es mejor]</span></p>
+        <p><strong>Dif:</strong> Diferencia acumulada entre intercambios a favor e intercambios en contra <span class="destacado-naranjo">[más es mejor]</span></p>
+        <p><strong>Dobles:</strong> Cantidad total de dobles acumulados en fase de grupos <span class="destacado-naranjo">[menos es mejor]</span></p>
+        <p><strong>Clasificación:</strong> Los 2 primeros de cada grupo y los 2 mejores terceros (resaltados en verde) avanzan a la fase eliminatoria.</p>
+    </div>
+
+    <script>
+        function filtrarDuelos() {
+            let input = document.getElementById('buscador');
+            if (!input) return;
+            let filter = input.value.toLowerCase();
+            let contenedores = document.getElementsByClassName('contenedor-grupo-duelos');
+            for (let i = 0; i < contenedores.length; i++) {
+                let filas = contenedores[i].getElementsByClassName('fila-duelo');
+                let visible = false;
+                for (let j = 0; j < filas.length; j++) {
+                    let texto = filas[j].textContent || filas[j].innerText;
+                    if (texto.toLowerCase().indexOf(filter) > -1) {
+                        filas[j].style.display = "";
+                        visible = true;
+                    } else {
+                        filas[j].style.display = "none";
+                    }
+                }
+                contenedores[i].style.display = visible ? "" : "none";
+            }
+        }
+    </script>
+</body>
+</html>
