@@ -78,6 +78,7 @@ class Esgrimista:
         ## z son los intercambios/puntos en contra
         ## t son los dobles ocurridos en el duelo
         self.sanciones = []
+        self.retirado = False
         ## Las sacniones ingresadas serán de la forma S_i = [x',y']
         ## Donde S_i es el registro de sanciones del iésimo duelo del esgrimista
         ## x' corresponde a las sanciones leves que hayan sido registradas
@@ -235,6 +236,15 @@ class ConfiguracionLiga:
             if esgrimista.nombre in mapeo_asistencia:
                 esgrimista.asistencia = mapeo_asistencia[esgrimista.nombre]
 
+    def marcar_retirado(self, nombre: str, retirado: bool = True) -> None:
+        for esgrimista in self.participantes:
+            if esgrimista.nombre.strip().lower() == nombre.strip().lower():
+                esgrimista.retirado = retirado
+                estado_txt = "RET" if retirado else "Activo"
+                print(f"'{esgrimista.nombre}' ahora está marcado como: {estado_txt}")
+                return
+        raise ValueError(f"No se encontró al esgrimista '{nombre}' en la liga.")
+
     @property
     def cantidad_total_participantes(self) -> int:
         return len(self.participantes)
@@ -365,7 +375,8 @@ class ConfiguracionLiga:
                         'Pts P' : esgrimista.puntaje_total,
                         'Dif P' : esgrimista.intercambios_diferencia,
                         'Asistencia' : esgrimista.asistencia,
-                        'Dobles P' : esgrimista.dobles_total                
+                        'Dobles P' : esgrimista.dobles_total,
+                        'Retirado' : getattr(esgrimista, 'retirado', False)
                     })
         df_posiciones = pd.DataFrame(data_posiciones)
 
@@ -378,10 +389,15 @@ class ConfiguracionLiga:
         ).reset_index(drop=True)
         df_posiciones_ordenadas.index = df_posiciones_ordenadas.index + 1
         df_posiciones_ordenadas['Estado'] = ''
-        candidatos_validos = df_posiciones_ordenadas[df_posiciones_ordenadas['Curso o Rango Marcial'] != 'Ausbilder']
+        es_retirado = df_posiciones_ordenadas['Retirado'] == True
+        df_posiciones_ordenadas.loc[es_retirado, 'Estado'] = 'RET'
+        candidatos_validos = df_posiciones_ordenadas[
+            (df_posiciones_ordenadas['Curso o Rango Marcial'] != 'Ausbilder') &
+            (~es_retirado)
+        ]
         indices_clasificados = candidatos_validos.head(12).index
         df_posiciones_ordenadas.loc[indices_clasificados, 'Estado'] = 'Clasificado'
-        return df_posiciones_ordenadas
+        return df_posiciones_ordenadas.drop(columns=['Retirado'])
 
     @property
     def TABLA_POSICIONES(self) -> pd.DataFrame:
@@ -591,6 +607,8 @@ class ConfiguracionLiga:
         def resaltar_clasificados(row):
             if row['Estado'] == 'Clasificado':
                 return ['background-color: #1e3a24; color: #73e68c; font-weight: bold;'] * len(row)
+            if row['Estado'] == 'RET':
+                return ['background-color: #3b1e1e; color: #ff6b6b; font-weight: bold;'] * len(row)
             return [''] * len(row)
 
         tabla_html = (
