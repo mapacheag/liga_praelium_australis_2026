@@ -256,7 +256,7 @@ class Duelo:
 
 
 class Grupo:
-    def __init__(self, numero: int, capacidad: int):
+    def __init__(self, numero: int | str, capacidad: int):
         self.numero = numero
         self.capacidad = capacidad
         self.integrantes: list[Esgrimista] = []
@@ -300,8 +300,20 @@ class TorneoInterno:
         self.capacidades_grupos: list[int] = []
         self.grupos: list[Grupo] = []
         self.cupos_fijos: int = 2
-        self.cupos_terceros: int = 2
+        self.cupos_terceros: int = 0
+        self.grupos_clasificacion: list[Grupo] = []
+        self.orden_clasificados_usado: list[str] = []
         self.resultados_eliminatorias: dict[str, dict[str, int]] = {}
+
+    def _asegurar_atributos_clasificacion(self) -> None:
+        if not hasattr(self, "grupos_clasificacion"):
+            self.grupos_clasificacion = []
+        if not hasattr(self, "orden_clasificados_usado"):
+            self.orden_clasificados_usado = []
+        if not hasattr(self, "cupos_fijos"):
+            self.cupos_fijos = 2
+        if not hasattr(self, "cupos_terceros"):
+            self.cupos_terceros = 0
 
     def cargar_inscritos_csv(self, ruta_csv: str) -> list[str]:
         df = pd.read_csv(ruta_csv)
@@ -325,6 +337,8 @@ class TorneoInterno:
             )
         self.capacidades_grupos = capacidades
         self.esgrimistas = [Esgrimista(nombre) for nombre in self.nombres_inscritos]
+        self.grupos_clasificacion = []
+        self.orden_clasificados_usado = []
         self.resultados_eliminatorias = {}
         mezcla = self.esgrimistas.copy()
         rd.shuffle(mezcla)
@@ -339,10 +353,14 @@ class TorneoInterno:
             self.grupos.append(grupo)
             cursor += cap
 
-    def recalcular_puntajes(self) -> None:
-        for esg in self.esgrimistas:
-            esg.puntaje = []
-        for grupo in self.grupos:
+    def _recalcular_puntajes_grupos(self, grupos: list[Grupo]) -> None:
+        vistos = set()
+        for grupo in grupos:
+            for esg in grupo.integrantes:
+                if id(esg) not in vistos:
+                    vistos.add(id(esg))
+                    esg.puntaje = []
+        for grupo in grupos:
             for duelo in grupo.duelos:
                 if not duelo.resuelto:
                     continue
@@ -359,7 +377,15 @@ class TorneoInterno:
                 duelo.esgrimista_a.puntaje.append([pts_a - penalizacion, pa, pb, dob])
                 duelo.esgrimista_b.puntaje.append([pts_b - penalizacion, pb, pa, dob])
 
+    def recalcular_puntajes(self) -> None:
+        self._asegurar_atributos_clasificacion()
+        for esg in self.esgrimistas:
+            esg.puntaje = []
+        self._recalcular_puntajes_grupos(self.grupos)
+        self._recalcular_puntajes_grupos(self.grupos_clasificacion)
+
     def obtener_clasificados(self) -> list[Esgrimista]:
+        self._asegurar_atributos_clasificacion()
         clasificados: list[Esgrimista] = []
         candidatos_terceros: list[Esgrimista] = []
 
@@ -383,8 +409,75 @@ class TorneoInterno:
         )
         return clasificados
 
+    def usa_clasificacion_semifinales(self) -> bool:
+        self._asegurar_atributos_clasificacion()
+        return len(self.obtener_clasificados()) == 6 and self.cupos_terceros == 0
+
+    def grupo_esta_completo(self, grupo: Grupo) -> bool:
+        return bool(grupo.duelos) and all(d.resuelto for d in grupo.duelos)
+
     def hay_resultados_grupos(self) -> bool:
         return any(d.resuelto for g in self.grupos for d in g.duelos)
+
+    def hay_resultados_clasificacion(self) -> bool:
+        self._asegurar_atributos_clasificacion()
+        return any(d.resuelto for g in self.grupos_clasificacion for d in g.duelos)
+
+    def sortear_grupos_clasificacion(self) -> None:
+        self._asegurar_atributos_clasificacion()
+        self.recalcular_puntajes()
+        clasificados = self.obtener_clasificados()
+        if len(clasificados) != 6:
+            raise ValueError("Se requieren exactamente 6 clasificados para armar los Grupos I y II.")
+
+        integrantes_i: list[Esgrimista] = []
+        integrantes_ii: list[Esgrimista] = []
+        for idx in range(0, 6, 2):
+            primero = Esgrimista(clasificados[idx].nombre)
+            segundo = Esgrimista(clasificados[idx + 1].nombre)
+            if rd.choice([True, False]):
+                integrantes_i.append(primero)
+                integrantes_ii.append(segundo)
+            else:
+                integrantes_ii.append(primero)
+                integrantes_i.append(segundo)
+
+        grupo_i = Grupo("I", 3)
+        for esg in integrantes_i:
+            grupo_i.agregar_esgrimista(esg)
+        grupo_i.generar_duelos()
+
+        grupo_ii = Grupo("II", 3)
+        for esg in integrantes_ii:
+            grupo_ii.agregar_esgrimista(esg)
+        grupo_ii.generar_duelos()
+
+        self.grupos_clasificacion = [grupo_i, grupo_ii]
+        self.orden_clasificados_usado = [e.nombre for e in clasificados]
+        self.resultados_eliminatorias = {}
+
+    def _obtener_semifinalistas_por_grupos(self) -> tuple[str, bool, str, bool, str, bool, str, bool]:
+        if len(self.grupos_clasificacion) != 2:
+            return ("1° Grupo I", False, "2° Grupo II", False, "1° Grupo II", False, "2° Grupo I", False)
+
+        grupo_i, grupo_ii = self.grupos_clasificacion
+        if self.grupo_esta_completo(grupo_i):
+            pos_i = grupo_i.posiciones()
+            g1_p1, g1_p1_r = pos_i[0].nombre, True
+            g1_p2, g1_p2_r = pos_i[1].nombre, True
+        else:
+            g1_p1, g1_p1_r = "1° Grupo I", False
+            g1_p2, g1_p2_r = "2° Grupo I", False
+
+        if self.grupo_esta_completo(grupo_ii):
+            pos_ii = grupo_ii.posiciones()
+            g2_p1, g2_p1_r = pos_ii[0].nombre, True
+            g2_p2, g2_p2_r = pos_ii[1].nombre, True
+        else:
+            g2_p1, g2_p1_r = "1° Grupo II", False
+            g2_p2, g2_p2_r = "2° Grupo II", False
+
+        return g1_p1, g1_p1_r, g2_p2, g2_p2_r, g2_p1, g2_p1_r, g1_p2, g1_p2_r
 
     def _construir_origen_esgrimistas(self) -> dict[str, str]:
         origen = {}
@@ -416,10 +509,100 @@ class TorneoInterno:
         return None, None, False, False, None, None, None
 
     def construir_cuadro_eliminatorio(self) -> dict | None:
+        self._asegurar_atributos_clasificacion()
         clasificados = self.obtener_clasificados()
         n_clasificados = len(clasificados)
         if n_clasificados < 2:
             return None
+
+        if self.usa_clasificacion_semifinales():
+            s1_a, s1_ar, s1_b, s1_br, s2_a, s2_ar, s2_b, s2_br = self._obtener_semifinalistas_por_grupos()
+            n_rondas = 2
+            n_slots = 4
+            fases: dict[int, list[dict]] = {}
+
+            parejas_semis = [
+                (1, s1_a, s1_b, s1_ar, s1_br),
+                (2, s2_a, s2_b, s2_ar, s2_br),
+            ]
+            semis = []
+            for num_llave, a, b, a_real, b_real in parejas_semis:
+                clave = f"2_{num_llave}"
+                gan, perd, gan_r, perd_r, pa, pb, dob = self._resolver_llave(clave, a, b, a_real, b_real)
+                semis.append({
+                    "clave": clave,
+                    "llave": num_llave,
+                    "ronda": 2,
+                    "a": a,
+                    "b": b,
+                    "a_real": a_real,
+                    "b_real": b_real,
+                    "es_bye": False,
+                    "pts_a": pa,
+                    "pts_b": pb,
+                    "dobles": dob,
+                    "ganador": gan,
+                    "perdedor": perd,
+                    "ganador_real": gan_r,
+                    "perdedor_real": perd_r,
+                })
+            fases[2] = semis
+
+            m1, m2 = semis[0], semis[1]
+            fin_a, fin_ar = (m1["ganador"], m1["ganador_real"]) if m1["ganador"] else (f"Ganador Llave {m1['llave']}", False)
+            fin_b, fin_br = (m2["ganador"], m2["ganador_real"]) if m2["ganador"] else (f"Ganador Llave {m2['llave']}", False)
+            clave_f = "1_1"
+            gan_f, perd_f, gan_fr, perd_fr, pa_f, pb_f, dob_f = self._resolver_llave(clave_f, fin_a, fin_b, fin_ar, fin_br)
+            fases[1] = [{
+                "clave": clave_f,
+                "llave": 1,
+                "ronda": 1,
+                "a": fin_a,
+                "b": fin_b,
+                "a_real": fin_ar,
+                "b_real": fin_br,
+                "es_bye": False,
+                "pts_a": pa_f,
+                "pts_b": pb_f,
+                "dobles": dob_f,
+                "ganador": gan_f,
+                "perdedor": perd_f,
+                "ganador_real": gan_fr,
+                "perdedor_real": perd_fr,
+            }]
+
+            p1, p1_r = (m1["perdedor"], m1["perdedor_real"]) if m1["perdedor"] else ("Perdedor Semifinal 1", False)
+            p2, p2_r = (m2["perdedor"], m2["perdedor_real"]) if m2["perdedor"] else ("Perdedor Semifinal 2", False)
+            clave_b = "BRONCE_1"
+            gan_b, perd_b, gan_br, perd_br, pa_b, pb_b, dob_b = self._resolver_llave(clave_b, p1, p2, p1_r, p2_r)
+            llave_bronce = {
+                "clave": clave_b,
+                "llave": 1,
+                "ronda": "BRONCE",
+                "a": p1,
+                "b": p2,
+                "a_real": p1_r,
+                "b_real": p2_r,
+                "es_bye": False,
+                "pts_a": pa_b,
+                "pts_b": pb_b,
+                "dobles": dob_b,
+                "ganador": gan_b,
+                "perdedor": perd_b,
+                "ganador_real": gan_br,
+                "perdedor_real": perd_br,
+            }
+
+            return {
+                "n_rondas": n_rondas,
+                "n_slots": n_slots,
+                "clasificados": clasificados,
+                "origen": self._construir_origen_esgrimistas(),
+                "fases": fases,
+                "bronce": llave_bronce,
+                "usa_clasificacion": True,
+                "grupos_clasificacion": self.grupos_clasificacion,
+            }
 
         n_rondas = math.ceil(math.log2(n_clasificados))
         n_slots = 2 ** n_rondas
@@ -431,7 +614,7 @@ class TorneoInterno:
         orden = generar_orden_bracket(n_slots)
         emparejamientos = [nombres_semilla[i - 1] for i in orden]
 
-        fases: dict[int, list[dict]] = {}
+        fases = {}
         fase_inicial = []
         for idx in range(0, n_slots, 2):
             num_llave = idx // 2 + 1
@@ -535,6 +718,8 @@ class TorneoInterno:
             "origen": self._construir_origen_esgrimistas(),
             "fases": fases,
             "bronce": llave_bronce,
+            "usa_clasificacion": False,
+            "grupos_clasificacion": [],
         }
 
     def exportar_interno_html(self, ruta_salida: str = RUTA_INTERNO_HTML) -> None:
@@ -638,6 +823,89 @@ class TorneoInterno:
                     f"</tr>\n"
                 )
 
+            html_clasificacion = ""
+            if cuadro.get("usa_clasificacion"):
+                contenido_clasif = ""
+                if cuadro["grupos_clasificacion"]:
+                    for g_clas in cuadro["grupos_clasificacion"]:
+                        filas_gc = ""
+                        for pos, esg in enumerate(g_clas.posiciones(), start=1):
+                            es_clas = pos <= 2
+                            clase_fila = ' class="clasificado"' if es_clas else ""
+                            estado = "Clasificado" if es_clas else ""
+                            filas_gc += (
+                                f"<tr{clase_fila}>"
+                                f"<td>{pos}</td>"
+                                f'<td class="col-nombre">{html.escape(esg.nombre)}</td>'
+                                f"<td>{esg.puntaje_total}</td>"
+                                f"<td>{esg.intercambios_diferencia:+d}</td>"
+                                f"<td>{esg.dobles_total}</td>"
+                                f"<td>{estado}</td>"
+                                f"</tr>\n"
+                            )
+
+                        filas_dc = ""
+                        for d in g_clas.duelos:
+                            pa = "-" if d.puntos_a is None else str(d.puntos_a)
+                            dob = "-" if d.dobles is None else str(d.dobles)
+                            pb = "-" if d.puntos_b is None else str(d.puntos_b)
+                            filas_dc += (
+                                f'<tr class="fila-duelo">'
+                                f"<td>{html.escape(d.esgrimista_a.nombre)}</td>"
+                                f'<td class="casilla-resultado">{pa}</td>'
+                                f'<td class="casilla-resultado">{dob}</td>'
+                                f'<td class="casilla-resultado">{pb}</td>'
+                                f"<td>{html.escape(d.esgrimista_b.nombre)}</td>"
+                                f"</tr>\n"
+                            )
+
+                        contenido_clasif += f"""
+                <div class="contenedor-bloque">
+                    <h3 class="titulo-seccion">Grupo {g_clas.numero}</h3>
+                    <div class="tabla-responsive">
+                        <table class="tabla-liga">
+                            <thead>
+                                <tr>
+                                    <th class="col-corta">Pos</th>
+                                    <th>Esgrimista</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th class="col-corta">Dif</th>
+                                    <th class="col-corta">Dobles</th>
+                                    <th class="col-estado">Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filas_gc}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="contenedor-bloque">
+                    <h3 class="titulo-seccion">Duelos - Grupo {g_clas.numero}</h3>
+                    <div class="tabla-responsive">
+                        <table class="tabla-liga">
+                            <thead>
+                                <tr>
+                                    <th>Esgrimista 1</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th class="col-corta">Dobles</th>
+                                    <th class="col-corta">Pts</th>
+                                    <th>Esgrimista 2</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filas_dc}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>"""
+                else:
+                    contenido_clasif = '<p class="mensaje-vacio">Aún no se han sorteado los grupos de Clasificación a Semifinales.</p>'
+
+                html_clasificacion = f"""
+            <h3 class="titulo-subetapa">Clasificación a Semifinales</h3>
+            {contenido_clasif}"""
+
             cols_bracket = ""
             for ronda in range(cuadro["n_rondas"], 0, -1):
                 titulo_ronda = nombre_fase_eliminatoria(ronda)
@@ -696,12 +964,28 @@ class TorneoInterno:
                     </table>
                 </div>
             </div>
+            {html_clasificacion}
             <div class="bracket-scroll">
                 <div class="bracket-container">
                     {cols_bracket}
                 </div>
             </div>
             {html_bronce}"""
+
+        if self.cupos_terceros > 0:
+            texto_clasificacion = (
+                f"Los {self.cupos_fijos} primeros de cada grupo y los {self.cupos_terceros} mejores terceros "
+                "(resaltados en verde) avanzan a la fase eliminatoria."
+            )
+        elif self.usa_clasificacion_semifinales():
+            texto_clasificacion = (
+                f"Los {self.cupos_fijos} primeros de cada grupo (resaltados en verde) avanzan a Clasificación a Semifinales, "
+                "donde se distribuyen aleatoriamente por pares en Grupo I y Grupo II; los 2 mejores de cada uno pasan a Semifinales."
+            )
+        else:
+            texto_clasificacion = (
+                f"Los {self.cupos_fijos} primeros de cada grupo (resaltados en verde) avanzan a la fase eliminatoria."
+            )
 
         actualizado = datetime.datetime.now().strftime("%d/%m/%Y %H:%M")
         html_completo = f"""<!DOCTYPE html>
@@ -762,6 +1046,16 @@ class TorneoInterno:
             text-align: center;
             text-transform: uppercase;
             letter-spacing: 1px;
+        }}
+        .titulo-subetapa {{
+            width: 95%;
+            max-width: 900px;
+            color: #E86509;
+            font-size: 1.45rem;
+            margin: 22px 0 8px 0;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
         }}
         .contenedor-bloque {{
             width: 100%;
@@ -948,7 +1242,7 @@ class TorneoInterno:
         <p><strong>Pts:</strong> Puntaje acumulado en fase de grupos (Victoria: 3, Empate: 1, Derrota: 0; se descuenta 1 punto cada 3 dobles) <span class="destacado-naranjo">[más es mejor]</span></p>
         <p><strong>Dif:</strong> Diferencia acumulada entre intercambios a favor e intercambios en contra <span class="destacado-naranjo">[más es mejor]</span></p>
         <p><strong>Dobles:</strong> Cantidad total de dobles acumulados en fase de grupos <span class="destacado-naranjo">[menos es mejor]</span></p>
-        <p><strong>Clasificación:</strong> Los {self.cupos_fijos} primeros de cada grupo y los {self.cupos_terceros} mejores terceros (resaltados en verde) avanzan a la fase eliminatoria.</p>
+        <p><strong>Clasificación:</strong> {texto_clasificacion}</p>
     </div>
 
     <script>
@@ -1216,7 +1510,7 @@ class InterfazTorneoInterno:
         self.texto_resumen.config(state=tk.NORMAL)
         self.texto_resumen.delete("1.0", tk.END)
         if not self.torneo.nombres_inscritos:
-            self.texto_resumen.insert(tk.END, "Cargue un archiov .csv con los participantes del torneo")
+            self.texto_resumen.insert(tk.END, "Cargue un archivo .csv con los participantes del torneo")
         elif not self.torneo.grupos:
             texto = f"Total inscritos: {len(self.torneo.nombres_inscritos)}\n\n"
             for i, nombre in enumerate(self.torneo.nombres_inscritos, start=1):
@@ -1224,7 +1518,10 @@ class InterfazTorneoInterno:
             self.texto_resumen.insert(tk.END, texto)
         else:
             texto = f"Total inscritos: {len(self.torneo.nombres_inscritos)} | Grupos: {len(self.torneo.grupos)}\n"
-            texto += f"Clasifican: {self.torneo.cupos_fijos} por grupo + {self.torneo.cupos_terceros} mejores terceros\n\n"
+            if self.torneo.cupos_terceros > 0:
+                texto += f"Clasifican: {self.torneo.cupos_fijos} por grupo + {self.torneo.cupos_terceros} mejores terceros\n\n"
+            else:
+                texto += f"Clasifican: {self.torneo.cupos_fijos} por grupo\n\n"
             for g in self.torneo.grupos:
                 texto += f"GRUPO {g.numero} ({len(g.integrantes)} integrantes)\n"
                 for e in g.integrantes:
@@ -1273,7 +1570,7 @@ class InterfazTorneoInterno:
 
         tk.Label(
             vent,
-            text="Tamaño de cada grupo separado por comas (ej: 4,4,4):",
+            text="Tamaño de cada grupo separado por comas (ej: 3,3,3):",
             font=(FONT_FAMILY, 10),
             bg=BG_MAIN,
             fg=TEXT_MUTED,
@@ -1335,7 +1632,7 @@ class InterfazTorneoInterno:
                 messagebox.showinfo("Épico", "BIEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEN", parent=vent)
                 vent.destroy()
             except ValueError:
-                messagebox.showerror("Error de formato", "Usa únicamente números separados por comas (ej: 4,4,4).", parent=vent)
+                messagebox.showerror("Error de formato", "Usa únicamente números separados por comas (ej: 3,3,3).", parent=vent)
 
         crear_boton_naranjo(vent, "Sortear y generar grupos", confirmar, size=11, padx=18, pady=9).pack(pady=(6, 0))
 
@@ -1367,6 +1664,7 @@ class InterfazTorneoInterno:
                 cargado = pickle.load(archivo)
             if not isinstance(cargado, TorneoInterno):
                 raise ValueError("El archivo seleccionado no corresponde a una sesión válida de GDTPA.")
+            cargado._asegurar_atributos_clasificacion()
             self.torneo = cargado
             self.torneo.recalcular_puntajes()
             self._refrescar_resumen()
@@ -1562,6 +1860,16 @@ class InterfazTorneoInterno:
                         ent_d.insert(0, "0")
 
             self.torneo.recalcular_puntajes()
+            if (
+                self.torneo.usa_clasificacion_semifinales()
+                and self.torneo.grupos_clasificacion
+                and [e.nombre for e in self.torneo.obtener_clasificados()] != self.torneo.orden_clasificados_usado
+            ):
+                messagebox.showwarning(
+                    "Clasificados modificados",
+                    "La tabla de clasificados cambió respecto al sorteo actual de Grupos I y II.\nRevisa o re-sortea la sección Clasificación a Semifinales en Eliminatoria.",
+                    parent=vent,
+                )
             self.torneo.exportar_interno_html(RUTA_INTERNO_HTML)
             self.lbl_git_status.config(text="Resultados guardados en interno.html (listo para Git)", fg=GREEN_FG)
             messagebox.showinfo("Guardado", "Resultados guardados y html actualizado. Excelente", parent=vent)
@@ -1591,9 +1899,14 @@ class InterfazTorneoInterno:
             fg=ACCENT,
         ).pack(pady=(14, 4))
 
+        subtitulo = (
+            "Clasificación a Semifinales (Grupos I y II) y eliminación directa desde Semifinales (no se permiten empates en llaves directas)"
+            if cuadro.get("usa_clasificacion")
+            else "Emparejamiento por extremos según tabla de clasificados (no se permiten empates en eliminación directa)"
+        )
         tk.Label(
             vent,
-            text="Emparejamiento por extremos según tabla de clasificados (no se permiten empates en eliminación directa)",
+            text=subtitulo,
             font=(FONT_FAMILY, 9),
             bg=BG_MAIN,
             fg=TEXT_MUTED,
@@ -1617,11 +1930,31 @@ class InterfazTorneoInterno:
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         enlazar_scroll(canvas)
 
+        campos_clasificacion: list[tuple[Duelo, tk.Entry, tk.Entry, tk.Entry]] = []
         campos: list[tuple[str, str, str, tk.Entry, tk.Entry, tk.Entry]] = []
+
+        def sortear_clasificacion():
+            if self.torneo.hay_resultados_clasificacion() or self.torneo.resultados_eliminatorias:
+                continuar = messagebox.askyesno(
+                    "Confirmar nuevo sorteo",
+                    "Ya existen resultados registrados en Clasificación a Semifinales o llaves finales.\nRe-sortear los Grupos I y II borrará dichos resultados.\n¿Continuar?",
+                    parent=vent,
+                )
+                if not continuar:
+                    return
+            try:
+                self.torneo.sortear_grupos_clasificacion()
+                self.torneo.exportar_interno_html(RUTA_INTERNO_HTML)
+                renderizar_contenido()
+                self.lbl_git_status.config(text="Grupos I y II sorteados en interno.html (listo para Git)", fg=GREEN_FG)
+                messagebox.showinfo("Sorteo realizado", "Grupos I y II generados correctamente.", parent=vent)
+            except Exception as e:
+                messagebox.showerror("Error al sortear", str(e), parent=vent)
 
         def renderizar_contenido():
             for w in marco_scroll.winfo_children():
                 w.destroy()
+            campos_clasificacion.clear()
             campos.clear()
 
             cuadro_actual = self.torneo.construir_cuadro_eliminatorio()
@@ -1644,6 +1977,99 @@ class InterfazTorneoInterno:
                 origen = cuadro_actual["origen"].get(esg.nombre, "")
                 tv.insert("", tk.END, values=(f"#{seed}", esg.nombre, origen, esg.puntaje_total, f"{esg.intercambios_diferencia:+d}", esg.dobles_total), tags=("clasificado",))
             tv.pack(fill=tk.X)
+
+            if cuadro_actual.get("usa_clasificacion"):
+                tarjeta_cs = tk.Frame(marco_scroll, bg=BG_CARD, padx=16, pady=12, highlightbackground=BORDER_COLOR, highlightthickness=1)
+                tarjeta_cs.pack(fill=tk.X, padx=6, pady=8)
+
+                enc_cs = tk.Frame(tarjeta_cs, bg=BG_CARD)
+                enc_cs.pack(fill=tk.X, pady=(0, 6))
+                tk.Label(enc_cs, text="CLASIFICACIÓN A SEMIFINALES", font=(FONT_FAMILY, 13, "bold"), bg=BG_CARD, fg=ACCENT, anchor=tk.W).pack(side=tk.LEFT)
+                texto_btn_sorteo = "Re-sortear Grupos I y II" if cuadro_actual["grupos_clasificacion"] else "Sortear Grupos I y II"
+                crear_boton_naranjo(enc_cs, texto_btn_sorteo, sortear_clasificacion, size=10, padx=14, pady=5).pack(side=tk.RIGHT)
+
+                tk.Frame(tarjeta_cs, bg=ACCENT, height=1).pack(fill=tk.X, pady=(0, 6))
+                tk.Label(
+                    tarjeta_cs,
+                    text="Distribución aleatoria por pares (#1 y #2, #3 y #4, #5 y #6) entre Grupo I y Grupo II. Clasifican los 2 mejores de cada grupo.",
+                    font=(FONT_FAMILY, 9),
+                    bg=BG_CARD,
+                    fg=TEXT_MUTED,
+                    anchor=tk.W,
+                ).pack(fill=tk.X, pady=(0, 8))
+
+                if not cuadro_actual["grupos_clasificacion"]:
+                    tk.Label(
+                        tarjeta_cs,
+                        text="Aún no se han sorteado los Grupos I y II.",
+                        font=(FONT_FAMILY, 10),
+                        bg=BG_CARD,
+                        fg=TEXT_WHITE,
+                        pady=10,
+                    ).pack()
+                else:
+                    for grupo in cuadro_actual["grupos_clasificacion"]:
+                        bloque_g = tk.Frame(tarjeta_cs, bg=BG_CARD, pady=6)
+                        bloque_g.pack(fill=tk.X, pady=(4, 10))
+
+                        tk.Label(
+                            bloque_g,
+                            text=f"GRUPO {grupo.numero}",
+                            font=(FONT_FAMILY, 11, "bold"),
+                            bg=BG_CARD,
+                            fg=ACCENT,
+                            anchor=tk.W,
+                        ).pack(fill=tk.X, pady=(0, 4))
+
+                        cols_g = ("Pos", "Nombre", "Pts", "Dif", "Dobles", "Estado")
+                        tv_g = ttk.Treeview(bloque_g, columns=cols_g, show="headings", height=len(grupo.integrantes), style="PA.Treeview")
+                        anchos_g = {"Pos": 60, "Nombre": 250, "Pts": 65, "Dif": 65, "Dobles": 70, "Estado": 115}
+                        for col in cols_g:
+                            tv_g.heading(col, text=col)
+                            tv_g.column(col, width=anchos_g[col], anchor=tk.W if col == "Nombre" else tk.CENTER)
+                        tv_g.tag_configure("clasificado", background=GREEN_BG, foreground=GREEN_FG)
+                        for idx, esg in enumerate(grupo.posiciones(), start=1):
+                            es_clas = idx <= 2
+                            estado = "Clasificado" if es_clas else ""
+                            tag = ("clasificado",) if es_clas else ()
+                            tv_g.insert("", tk.END, values=(idx, esg.nombre, esg.puntaje_total, f"{esg.intercambios_diferencia:+d}", esg.dobles_total, estado), tags=tag)
+                        tv_g.pack(fill=tk.X, pady=(0, 8))
+
+                        enc_d = tk.Frame(bloque_g, bg=BG_CARD)
+                        enc_d.pack(fill=tk.X, pady=(0, 4))
+                        enc_d.grid_columnconfigure(0, weight=1)
+                        enc_d.grid_columnconfigure(4, weight=1)
+                        tk.Label(enc_d, text="Esgrimista 1", font=(FONT_FAMILY, 9, "bold"), bg=BG_CARD, fg=TEXT_MUTED, anchor=tk.E).grid(row=0, column=0, sticky="ew", padx=6)
+                        tk.Label(enc_d, text="Pts", font=(FONT_FAMILY, 9, "bold"), bg=BG_CARD, fg=TEXT_MUTED, width=6).grid(row=0, column=1)
+                        tk.Label(enc_d, text="Dobles", font=(FONT_FAMILY, 9, "bold"), bg=BG_CARD, fg=TEXT_MUTED, width=6).grid(row=0, column=2)
+                        tk.Label(enc_d, text="Pts", font=(FONT_FAMILY, 9, "bold"), bg=BG_CARD, fg=TEXT_MUTED, width=6).grid(row=0, column=3)
+                        tk.Label(enc_d, text="Esgrimista 2", font=(FONT_FAMILY, 9, "bold"), bg=BG_CARD, fg=TEXT_MUTED, anchor=tk.W).grid(row=0, column=4, sticky="ew", padx=6)
+
+                        for duelo in grupo.duelos:
+                            fila_d = tk.Frame(bloque_g, bg=BG_CARD)
+                            fila_d.pack(fill=tk.X, pady=4)
+                            fila_d.grid_columnconfigure(0, weight=1)
+                            fila_d.grid_columnconfigure(4, weight=1)
+
+                            tk.Label(fila_d, text=duelo.esgrimista_a.nombre, font=(FONT_FAMILY, 10), bg=BG_CARD, fg=TEXT_WHITE, anchor=tk.E).grid(row=0, column=0, sticky="ew", padx=8)
+
+                            ent_a = tk.Entry(fila_d, width=6, justify=tk.CENTER, font=(FONT_FAMILY, 10, "bold"), bg=BG_DARK, fg=ACCENT, insertbackground=TEXT_WHITE, relief=tk.FLAT, highlightbackground=BORDER_COLOR, highlightthickness=1)
+                            ent_a.grid(row=0, column=1, padx=3, ipady=3)
+
+                            ent_d = tk.Entry(fila_d, width=6, justify=tk.CENTER, font=(FONT_FAMILY, 10), bg=BG_DARK, fg=TEXT_WHITE, insertbackground=TEXT_WHITE, relief=tk.FLAT, highlightbackground=BORDER_COLOR, highlightthickness=1)
+                            ent_d.grid(row=0, column=2, padx=3, ipady=3)
+
+                            ent_b = tk.Entry(fila_d, width=6, justify=tk.CENTER, font=(FONT_FAMILY, 10, "bold"), bg=BG_DARK, fg=ACCENT, insertbackground=TEXT_WHITE, relief=tk.FLAT, highlightbackground=BORDER_COLOR, highlightthickness=1)
+                            ent_b.grid(row=0, column=3, padx=3, ipady=3)
+
+                            tk.Label(fila_d, text=duelo.esgrimista_b.nombre, font=(FONT_FAMILY, 10), bg=BG_CARD, fg=TEXT_WHITE, anchor=tk.W).grid(row=0, column=4, sticky="ew", padx=8)
+
+                            if duelo.resuelto:
+                                ent_a.insert(0, str(duelo.puntos_a))
+                                ent_d.insert(0, str(duelo.dobles))
+                                ent_b.insert(0, str(duelo.puntos_b))
+
+                            campos_clasificacion.append((duelo, ent_a, ent_d, ent_b))
 
             def agregar_fila_llave(contenedor, etiqueta: str, m: dict):
                 fila = tk.Frame(contenedor, bg=BG_CARD)
@@ -1699,8 +2125,25 @@ class InterfazTorneoInterno:
                     agregar_fila_llave(tarjeta_b, "[BRONCE]", cuadro_actual["bronce"])
 
         def guardar():
+            pendientes_clasif = []
             pendientes = []
             try:
+                for duelo, ent_a, ent_d, ent_b in campos_clasificacion:
+                    sa = ent_a.get().strip()
+                    sd = ent_d.get().strip()
+                    sb = ent_b.get().strip()
+                    if not sa and not sd and not sb:
+                        pendientes_clasif.append((duelo, None, ent_d))
+                        continue
+                    if bool(sa) != bool(sb):
+                        raise ValueError(f"Puntaje incompleto en el duelo {duelo} (Clasificación a Semifinales).")
+                    pa = int(sa)
+                    pb = int(sb)
+                    dob = int(sd) if sd else 0
+                    if pa < 0 or pb < 0 or dob < 0:
+                        raise ValueError(f"Los valores deben ser mayores o iguales a 0 en {duelo} (Clasificación a Semifinales).")
+                    pendientes_clasif.append((duelo, (pa, pb, dob), ent_d))
+
                 for clave, na, nb, ent_a, ent_d, ent_b in campos:
                     sa = ent_a.get().strip()
                     sd = ent_d.get().strip()
@@ -1722,11 +2165,40 @@ class InterfazTorneoInterno:
                 messagebox.showerror("Error de validación", str(e), parent=vent)
                 return
 
+            prev_semis = None
+            if self.torneo.usa_clasificacion_semifinales():
+                prev_semis = self.torneo._obtener_semifinalistas_por_grupos()
+
+            for duelo, datos, ent_d in pendientes_clasif:
+                if datos is None:
+                    duelo.limpiar_resultado()
+                else:
+                    duelo.asignar_resultado(*datos)
+                    if not ent_d.get().strip():
+                        ent_d.insert(0, "0")
+
             for clave, datos in pendientes:
                 if datos is None:
                     self.torneo.resultados_eliminatorias.pop(clave, None)
                 else:
                     self.torneo.resultados_eliminatorias[clave] = datos
+
+            self.torneo.recalcular_puntajes()
+
+            if self.torneo.usa_clasificacion_semifinales() and prev_semis is not None:
+                nuevos_semis = self.torneo._obtener_semifinalistas_por_grupos()
+                if nuevos_semis != prev_semis and self.torneo.resultados_eliminatorias:
+                    s1_anterior = (prev_semis[0], prev_semis[2])
+                    s2_anterior = (prev_semis[4], prev_semis[6])
+                    s1_nuevo = (nuevos_semis[0], nuevos_semis[2])
+                    s2_nuevo = (nuevos_semis[4], nuevos_semis[6])
+                    if s1_anterior != s1_nuevo or s2_anterior != s2_nuevo:
+                        self.torneo.resultados_eliminatorias = {}
+                        messagebox.showwarning(
+                            "Cruces actualizados",
+                            "Los cruces de Semifinales cambiaron tras actualizar Clasificación a Semifinales. Se reiniciaron los resultados de Semifinales, Final y Tercer Lugar.",
+                            parent=vent,
+                        )
 
             self.torneo.exportar_interno_html(RUTA_INTERNO_HTML)
             renderizar_contenido()
