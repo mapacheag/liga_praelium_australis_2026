@@ -1,0 +1,119 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-tabla]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{siunitx}
+\usepackage{csquotes}
+\usepackage{tabularx}
+\usepackage[table, dvipsnames]{xcolor}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{hyperref}
+\usepackage{ragged2e}
+\usepackage{makecell}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+
+\geometry{a4paper, left=15mm, right=15mm, top=12mm, bottom=12mm}
+
+% Tipos de columna personalizados
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+
+\begin{document}
+
+\noindent
+% Encabezado, mitad izquierda
+\begin{minipage}[t]{0.55\textwidth}
+    % Logo
+    \begin{minipage}[t]{0.27\textwidth}
+        \vspace{-7mm}
+        \includegraphics[width=\textwidth]{./logo_PA.png}
+    \end{minipage}%
+    \hspace{3mm}
+    % Título principal
+    \begin{minipage}[t]{0.68\textwidth}
+        {\Huge\textbf{Orden}}\\[4pt]
+        {\LARGE\textbf{de Duelos}}\\[5pt]
+        {\Large Llaves y Enfrentamientos}
+    \end{minipage}
+\end{minipage}%
+\hfill
+% Encabezado, mitad derecha
+\begin{minipage}[t]{0.42\textwidth}
+    \raggedleft
+    \vspace{-5mm}
+    {\large\textbf{Torneo Interno de}}\\[1pt]
+    {\large\textbf{Espada Larga}}\\[1pt]
+    {\large Edición 2026}\\[-0.5pt]
+    {\large Praelium Australis}
+\end{minipage}
+
+\vspace{8mm}
+
+% Sección 1: Fase de Grupos
+{\LARGE\textbf{Fase de Grupos}}
+
+\vspace{2mm}
+
+{\normalsize
+\renewcommand{\arraystretch}{1.65}
+\begin{tabularx}{\textwidth}{| M{24mm} | C | C |}
+    \hline
+    \rowcolor{lightgray!45}
+    \textbf{Duelo} & \textbf{Arena 1} & \textbf{Arena 2} \\ \hline
+    Duelo 1 & Fabricio M - Micaela R & Alexis G - Constanza L \\ \hline
+    Duelo 2 & Felipe C - Sebastian M & \textit{Intervalo} \\ \hline
+    Duelo 3 & Alexis G - Guido P & Fabricio M - Diego S \\ \hline
+    Duelo 4 & \textit{Intervalo} & Felipe C - Federico H \\ \hline
+    Duelo 5 & Diego S - Micaela R & Guido P - Constanza L \\ \hline
+    Duelo 6 & Federico H - Sebastian M & \textit{Intervalo} \\ \hline
+\end{tabularx}
+}
+
+\vspace{8mm}
+
+% Sección 2: Clasificación - Semifinales
+{\LARGE\textbf{Clasificación - Semifinales}}
+
+\vspace{2mm}
+
+% Tabla de grupos clasificados
+{\normalsize
+\renewcommand{\arraystretch}{1.55}
+\begin{tabularx}{\textwidth}{| C | C |}
+    \hline
+    \rowcolor{lightgray!45}
+    \textbf{Grupo I} & \textbf{Grupo II} \\ \hline
+    $E_1$ & $e_1$ \\ \hline
+    $E_2$ & $e_2$ \\ \hline
+    $E_3$ & $e_3$ \\ \hline
+\end{tabularx}
+}
+
+\vspace{5mm}
+
+% Tabla de enfrentamientos de clasificación
+{\normalsize
+\renewcommand{\arraystretch}{1.55}
+\begin{tabularx}{\textwidth}{| M{32mm} | C |}
+    \hline
+    \rowcolor{lightgray!45}
+    \textbf{Duelo} & \textbf{Esgrimistas} \\ \hline
+    Duelo 1 & $E_1 - E_2$ \\ \hline
+    Duelo 2 & $e_1 - e_2$ \\ \hline
+    Duelo 3 & $E_1 - E_3$ \\ \hline
+    Duelo 4 & $e_1 - e_3$ \\ \hline
+    Duelo 5 & $E_2 - E_3$ \\ \hline
+    Duelo 6 & $e_2 - e_3$ \\ \hline
+\end{tabularx}
+}
+
+\end{document}

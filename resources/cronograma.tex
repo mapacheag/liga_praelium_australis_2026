@@ -1,0 +1,83 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-tabla]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{siunitx}
+\usepackage{csquotes}
+\usepackage{tabularx}
+\usepackage[table, dvipsnames]{xcolor}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{hyperref}
+\usepackage{ragged2e}
+\usepackage{makecell}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+
+\geometry{a4paper, left=15mm, right=15mm, top=12mm, bottom=12mm}
+
+% Tipos de columna personalizados para centrado vertical y horizontal
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}m{#1}}
+
+\begin{document}
+
+\noindent
+% Encabezado, mitad izquierda
+\begin{minipage}[t]{0.55\textwidth}
+    % Logo
+    \begin{minipage}[t]{0.27\textwidth}
+        \vspace{-7mm}
+        \includegraphics[width=\textwidth]{./logo_PA.png}
+    \end{minipage}%
+    \hspace{3mm}
+    % Título principal
+    \begin{minipage}[t]{0.68\textwidth}
+        {\Huge\textbf{Cronograma}}\\[4pt]
+        {\LARGE\textbf{de Torneo}}\\[5pt]
+        {\Large Programación General}
+    \end{minipage}
+\end{minipage}%
+\hfill
+% Encabezado, mitad derecha
+\begin{minipage}[t]{0.42\textwidth}
+    \raggedleft
+    \vspace{-5mm}
+    {\large\textbf{Torneo Interno de}}\\[1pt]
+    {\large\textbf{Espada Larga}}\\[1pt]
+    {\large Edición 2026}\\[-0.5pt]
+    {\large Praelium Australis}
+\end{minipage}
+
+\vspace{12mm}
+
+% Tabla de Cronograma
+{\large
+\renewcommand{\arraystretch}{2.1}
+\begin{tabularx}{\textwidth}{| L | C{22mm} | C{32mm} | C{30mm} | C{8mm} |}
+    \hline
+    \rowcolor{lightgray!45}
+    \textbf{Etapa} & \textbf{Duración} & \textbf{Control de Inicio} & \textbf{Control de Fin} & \\ \hline
+    Fase de Grupos & 60 min & 16:00 & 17:00 & \\ \hline
+    Anuncio de Clasificación & 05 min & 17:00 & 17:05 & \\ \hline
+    Descanso 1 & 15 min & 17:05 & 17:20 & \\ \hline
+    Demostración 1 & 10 min & 17:20 & 17:30 & \\ \hline
+    Clasificación a Semifinales & 30 min & 17:30 & 18:00 & \\ \hline
+    Demostración 2 & 10 min & 18:00 & 18:10 & \\ \hline
+    Semifinales & 10 min & 18:10 & 18:20 & \\ \hline
+    Demostración 3 & 10 min & 18:20 & 18:30 & \\ \hline
+    Bronce & 10 min & 18:30 & 18:40 & \\ \hline
+    Oro & 10 min & 18:40 & 18:50 & \\ \hline
+    Descanso & 05 min & 18:50 & 18:55 & \\ \hline
+    Premiación & 10 min & 18:55 & 19:05 & \\ \hline
+\end{tabularx}
+}
+
+\end{document}

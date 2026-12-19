@@ -1279,8 +1279,8 @@ class TorneoInterno:
 class PantallaCarga:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.geometry("1020x700")
-        self.root.minsize(920, 620)
+        self.root.geometry("980x620")
+        self.root.minsize(840, 540)
         self.root.title("GDTPA - Torneo Interno Praelium Australis 2026")
         self.root.configure(bg=BG_MAIN)
         aplicar_icono(self.root)
@@ -1350,12 +1350,12 @@ class InterfazTorneoInterno:
         self.root.title("GDTPA - Torneo Interno Praelium Australis 2026")
         self.root.configure(bg=BG_MAIN)
         self.torneo = TorneoInterno()
-        self.logo_header = cargar_logo(75)
+        self.logo_header = cargar_logo(64)
         self.git_en_curso = False
         self._construir_ventana_principal()
 
     def _construir_ventana_principal(self) -> None:
-        header = tk.Frame(self.root, bg=BG_MAIN, pady=18)
+        header = tk.Frame(self.root, bg=BG_MAIN, pady=12)
         header.pack(fill=tk.X)
 
         inner_header = tk.Frame(header, bg=BG_MAIN)
@@ -1372,7 +1372,7 @@ class InterfazTorneoInterno:
 
         tk.Frame(self.root, bg=ACCENT, height=2).pack(fill=tk.X, padx=30)
 
-        cuerpo = tk.Frame(self.root, bg=BG_MAIN, padx=30, pady=24)
+        cuerpo = tk.Frame(self.root, bg=BG_MAIN, padx=30, pady=16)
         cuerpo.pack(fill=tk.BOTH, expand=True)
 
         marco_izq = tk.Frame(cuerpo, bg=BG_MAIN, padx=10)
@@ -1384,7 +1384,7 @@ class InterfazTorneoInterno:
             font=(FONT_FAMILY, 14, "bold"),
             bg=BG_MAIN,
             fg=ACCENT,
-        ).pack(anchor=tk.W, pady=(0, 12))
+        ).pack(anchor=tk.W, pady=(0, 10))
 
         crear_boton_oscuro(
             marco_izq,
@@ -1393,7 +1393,7 @@ class InterfazTorneoInterno:
             size=11,
             bold=True,
             pady=8,
-        ).pack(fill=tk.X, pady=(0, 12))
+        ).pack(fill=tk.X, pady=(0, 10))
 
         marco_resumen = tk.LabelFrame(
             marco_izq,
@@ -1404,10 +1404,12 @@ class InterfazTorneoInterno:
             bd=1,
             highlightbackground=BORDER_COLOR,
         )
-        marco_resumen.pack(fill=tk.BOTH, expand=True, pady=(0, 12))
+        marco_resumen.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
 
         self.texto_resumen = tk.Text(
             marco_resumen,
+            height=6,
+            width=34,
             bg=BG_CARD,
             fg=TEXT_WHITE,
             insertbackground=TEXT_WHITE,
@@ -1460,7 +1462,7 @@ class InterfazTorneoInterno:
             font=(FONT_FAMILY, 14, "bold"),
             bg=BG_MAIN,
             fg=ACCENT,
-        ).pack(anchor=tk.W, pady=(0, 20))
+        ).pack(anchor=tk.W, pady=(0, 16))
 
         self.btn_agregar_resultado = crear_boton_naranjo(
             marco_der,
@@ -1470,7 +1472,7 @@ class InterfazTorneoInterno:
             pady=18,
             state=tk.DISABLED,
         )
-        self.btn_agregar_resultado.pack(fill=tk.X, pady=(10, 18))
+        self.btn_agregar_resultado.pack(fill=tk.X, pady=(8, 16))
 
         self.btn_git = crear_boton_oscuro(
             marco_der,
@@ -1678,8 +1680,8 @@ class InterfazTorneoInterno:
     def abrir_menu_resultados(self) -> None:
         vent = tk.Toplevel(self.root)
         vent.title("Agregar Resultado - Torneo Interno 2026")
-        vent.geometry("950x620")
-        vent.minsize(780, 500)
+        vent.geometry("900x560")
+        vent.minsize(760, 460)
         vent.configure(bg=BG_MAIN)
         vent.transient(self.root)
         aplicar_icono(vent)
@@ -1737,8 +1739,8 @@ class InterfazTorneoInterno:
     def abrir_fase_grupos(self, padre: tk.Toplevel) -> None:
         vent = tk.Toplevel(padre)
         vent.title("Fase de Grupos - Registro de Resultados")
-        vent.geometry("960x680")
-        vent.minsize(820, 520)
+        vent.geometry("940x610")
+        vent.minsize(800, 480)
         vent.configure(bg=BG_MAIN)
         vent.transient(padre)
         aplicar_icono(vent)
@@ -1885,8 +1887,8 @@ class InterfazTorneoInterno:
 
         vent = tk.Toplevel(padre)
         vent.title("Eliminatoria - Registro de Resultados")
-        vent.geometry("1040x700")
-        vent.minsize(880, 540)
+        vent.geometry("980x610")
+        vent.minsize(840, 480)
         vent.configure(bg=BG_MAIN)
         vent.transient(padre)
         aplicar_icono(vent)
@@ -2212,8 +2214,8 @@ class InterfazTorneoInterno:
     def abrir_tabla_posiciones(self, padre: tk.Toplevel) -> None:
         vent = tk.Toplevel(padre)
         vent.title("Tabla de Posiciones - Torneo Interno 2026")
-        vent.geometry("820x660")
-        vent.minsize(700, 500)
+        vent.geometry("820x590")
+        vent.minsize(700, 460)
         vent.configure(bg=BG_MAIN)
         vent.transient(padre)
         aplicar_icono(vent)
